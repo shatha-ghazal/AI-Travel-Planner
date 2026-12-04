@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, readdir, rmdir, unlink } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
+import { startBrowser } from './browser-startup.mjs'
 
 const base = 'http://127.0.0.1:5184'
 const api = 'http://127.0.0.1:8004'
-const debuggerURL = 'http://127.0.0.1:9226'
 const mime = { js: 'text/javascript', css: 'text/css', html: 'text/html', svg: 'image/svg+xml' }
 let generateCount = 0, createCount = 0, failNextGeneration = 0, conflictNextSave = false, interceptedConflict = false
 let assistantCount = 0, failNextAssistant = false
@@ -179,7 +178,7 @@ const server = createServer(async (req, res) => {
   }
 })
 
-let edge, socket
+let browser, socket
 async function until(condition, label) {
   for (let i = 0; i < 100; i++) {
     try { if (await condition()) return } catch {}
@@ -229,18 +228,13 @@ try {
     const response = await fetch(api + '/__itinerary_browser_fixture')
     return response.ok && (await response.json()).fixture === 'itinerary-browser-test'
   }, 'disposable-schema fixture')
-  assert.equal(await fetch(debuggerURL + '/json/list').then(() => true, () => false), false,
-    'Port 9226 must be free before launching the isolated Edge browser')
-  const edgePath = process.env.EDGE_BINARY ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-  edge = spawn(edgePath, [
-    '--headless=new', '--no-first-run', '--disable-background-networking', '--no-proxy-server',
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
-    '--remote-debugging-port=9226', '--user-data-dir=' + resolve('node_modules', '.task11-edge'), 'about:blank',
-  ], { windowsHide: true, stdio: 'ignore' })
-  await until(async () => (await fetch(debuggerURL + '/json/list')).ok, 'Edge CDP')
-  const targets = await (await fetch(debuggerURL + '/json/list')).json()
-  socket = new WebSocket(targets.find(target => target.type === 'page').webSocketDebuggerUrl)
-  await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject })
+  browser = await startBrowser()
+  socket = new WebSocket(browser.url)
+  await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('Browser CDP WebSocket did not open')), 3000)
+    socket.onopen = () => { clearTimeout(timeout); resolve() }
+    socket.onerror = () => { clearTimeout(timeout); reject(new Error('Browser CDP WebSocket connection failed')) }
+  })
   socket.onmessage = event => {
     const msg = JSON.parse(event.data)
     if (msg.method === 'Fetch.requestPaused') {
@@ -859,7 +853,7 @@ try {
   assert.equal(blockedRequests, 0, 'Unexpected external browser requests')
 } finally {
   socket?.close()
-  edge?.kill()
   server.closeAllConnections()
   server.close()
+  await browser?.close()
 }
