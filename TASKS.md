@@ -269,7 +269,7 @@ Total estimate is **128 hours**. Dependencies refer to task numbers. Estimates i
 
   **Accepted December 4, 2026.** The user verified isolated Docker startup, login, Dubai itinerary generation with fake AI, explicit saving, and persistence after refresh. The original Vite site on port 5173 also worked. The user accepted the remaining automated evidence. Live Gemini and live photograph rendering in Docker were outside the verification. The existing application has not been cut over.
 
-- [ ] **18. GitHub Actions CI · 5 h**
+- [x] **18. GitHub Actions CI · 5 h**
 
   **Dependencies** — 16, 17.
 
@@ -281,7 +281,7 @@ Total estimate is **128 hours**. Dependencies refer to task numbers. Estimates i
 
   **Acceptance** — CI is repeatable using isolated credentials and fake AI. Any remote verification follows push approval.
 
-  **Implementation** — The local workflow, test report guard and release eligibility check are implemented. Verification evidence and pending GitHub-hosted checks are recorded in PROGRESS.md.
+  **Accepted December 4, 2026.** Application regression, complete hosted browser smoke with Playwright Core 1.65.2 and paired Chromium, both Docker builds, and Release eligibility passed on `main` at `732b4477c15b2c7c3f8f05d29be6831de6fd1a72`. The run took 3 minutes 30 seconds. The user also accepted the earlier gate failures as evidence that failed prerequisites block eligibility. The exact cause of the previous Chrome port-file timeout remains undetermined.
 
 - [ ] **19. Cloud configuration and release workflow · 5 h**
 
@@ -294,6 +294,8 @@ Total estimate is **128 hours**. Dependencies refer to task numbers. Estimates i
   **Testing** — Validate workflow and configuration syntax, rehearse migration order on disposable PostgreSQL, and review secrets and rollback documentation.
 
   **Acceptance** — Manual workflow is ready for approved use. Migrations precede deployment without requiring Render's paid pre-deploy hook.
+
+  **Implemented and verified locally.** Provider schema validation, workflow lint, mocked CI and deploy guards, full regression, and disposable migration-before-readiness rehearsal passed. Cloud accounts, credentials, workflow dispatch, and actual deployment remain pending separate approval. Task 19 awaits acceptance.
 
 - [ ] **20. Approved cloud launch and portfolio handoff · 7 h**
 

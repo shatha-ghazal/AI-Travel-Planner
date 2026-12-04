@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     )
 
     database_url: SecretStr | None = None
+    database_connection_mode: Literal["local", "neon_pooled", "neon_direct"] = "local"
     auth_jwt_secret: SecretStr | None = None
     auth_origins: tuple[str, ...] = ("http://127.0.0.1:5173", "http://127.0.0.1:8000")
     auth_cookie_secure: bool = False
@@ -80,6 +81,25 @@ class Settings(BaseSettings):
                 pass
             raise ValueError("Specify a PostgreSQL URL with a database name")
         return value
+
+    @model_validator(mode="after")
+    def validate_cloud_database(self) -> "Settings":
+        if self.database_connection_mode == "local":
+            return self
+        url = self.sqlalchemy_url()
+        host = url.host if url is not None else None
+        pooled = self.database_connection_mode == "neon_pooled"
+        if (
+            not url or not host or not host.endswith(".neon.tech")
+            or host.split(".", 1)[0].endswith("-pooler") != pooled
+            or url.port not in (None, 5432) or not url.username or not url.password
+            or not set(url.query) <= {"sslmode", "sslrootcert", "channel_binding"}
+            or url.query.get("sslmode") != "verify-full"
+            or url.query.get("sslrootcert") != "system"
+            or url.query.get("channel_binding", "require") != "require"
+        ):
+            raise ValueError("Use the configured Neon endpoint type with verified TLS and the system trust store")
+        return self
 
     def sqlalchemy_url(self) -> URL | None:
         if self.database_url is None:

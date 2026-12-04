@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: ai-travel-planner-api
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeployTrigger: "off"
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health/ready
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_CONNECTION_MODE
+        value: neon_pooled
+      - key: AUTH_JWT_SECRET
+        sync: false
+      - key: AUTH_ORIGINS
+        sync: false
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: AI_PROVIDER
+        value: fake
+      - key: AI_GEMINI_FREE_TIER_CONFIRMED
+        value: "false"
+      - key: ATTRACTION_LOOKUPS_ENABLED
+        value: "false"
