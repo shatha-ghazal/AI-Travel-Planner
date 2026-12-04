@@ -1,0 +1,36 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local database backups and exports
+backups/
+*.bak
+*.backup
+*.dump
+*.sql
+!/backend/db-init.sql
+*.sql.gz
+*.db
+*.sqlite
+*.sqlite3
+
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+.npm-cache/
+
+# Backend
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local logs
+*.log

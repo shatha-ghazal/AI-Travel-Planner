@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  regression:
+    name: Application regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      AI_PROVIDER: fake
+      AI_GEMINI_FREE_TIER_CONFIRMED: "false"
+      ATTRACTION_LOOKUPS_ENABLED: "false"
+      COMPOSE_PROJECT_NAME: travel-ci
+      TRAVEL_POSTGRES_PORT: "55432"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install locked Python dependencies
+        working-directory: backend
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.lock
+          python -m pip check
+
+      - name: Allocate disposable database credentials
+        run: |
+          admin_password="$(openssl rand -hex 24)"
+          app_password="$(openssl rand -hex 24)"
+          echo "::add-mask::$admin_password"
+          echo "::add-mask::$app_password"
+          {
+            echo "TRAVEL_POSTGRES_ADMIN_PASSWORD=$admin_password"
+            echo "TRAVEL_POSTGRES_APP_PASSWORD=$app_password"
+            echo "TRAVEL_TEST_DATABASE_URL=postgresql+psycopg://ai_travel_app:$app_password@127.0.0.1:55432/ai_travel_planner_test"
+          } >> "$GITHUB_ENV"
+
+      - name: Start disposable PostgreSQL
+        run: docker compose up -d --wait --wait-timeout 60 postgres
+
+      - name: Verify Alembic upgrade and schema
+        working-directory: backend
+        run: |
+          export DATABASE_URL="$TRAVEL_TEST_DATABASE_URL"
+          python -m alembic upgrade head
+          python -m alembic current --check-heads
+          python -m alembic check
+
+      - name: Run full backend suite with zero skips
+        working-directory: backend
+        run: |
+          python -m pytest --junitxml="$RUNNER_TEMP/backend-tests.xml"
+          python ../.github/scripts/ci_guard.py junit "$RUNNER_TEMP/backend-tests.xml"
+
+      - name: Run frontend tests with zero skips and build
+        working-directory: frontend
+        run: |
+          npm ci
+          NODE_OPTIONS=--test-reporter=junit npm test --silent | tee "$RUNNER_TEMP/frontend-tests.xml"
+          python ../.github/scripts/ci_guard.py junit "$RUNNER_TEMP/frontend-tests.xml"
+          npm run build
+
+      - name: Run offline browser smoke
+        working-directory: backend
+        run: |
+          EDGE_BINARY="$(command -v google-chrome)"
+          export EDGE_BINARY
+          test -x "$EDGE_BINARY"
+          python tests/run_itinerary_browser.py
+
+  images:
+    name: Docker image builds
+    needs: regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build backend and frontend
+        run: |
+          docker build --tag travel-ci-backend ./backend
+          docker build --tag travel-ci-frontend ./frontend
+
+  eligible:
+    name: Release eligibility
+    needs: [regression, images]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Require success from every upstream job
+        env:
+          REGRESSION_RESULT: ${{ needs.regression.result }}
+          IMAGE_RESULT: ${{ needs.images.result }}
+        run: python3 .github/scripts/ci_guard.py eligible "$REGRESSION_RESULT" "$IMAGE_RESULT"

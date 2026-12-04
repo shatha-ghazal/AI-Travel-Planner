@@ -1,0 +1,17 @@
+.assistant-layout { display: grid; gap: var(--space-4); }
+.assistant-layout > * { min-width: 0; }
+.assistant-history { align-self: start; }
+.assistant-layout .assistant-history ul, .assistant-messages { list-style: none; padding: 0; margin: 0; }
+.assistant-layout .assistant-history ul { display: grid; gap: var(--space-2); margin-block: var(--space-2); }
+.assistant-history button { white-space: normal; overflow-wrap: anywhere; text-align: start; }
+.assistant-history [aria-current] { border-color: var(--teal); color: var(--teal); }
+.assistant-messages { display: grid; gap: var(--space-2); }
+.assistant-messages p { white-space: pre-wrap; }
+.assistant-layout :is(select, textarea) {
+  width: 100%; min-width: 0; padding: var(--space-2); border: 1px solid var(--muted);
+  border-radius: var(--radius); background: var(--surface); color: var(--navy); font: inherit;
+}
+.assistant-layout textarea { resize: vertical; min-height: 6rem; }
+@media (min-width: 54rem) {
+  .assistant-layout { grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr); }
+}

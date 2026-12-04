@@ -1,0 +1,48 @@
+.admin-form { display: grid; gap: var(--space-3); padding: var(--space-3); }
+.admin-form label { display: grid; gap: var(--space-1); min-width: 0; font-weight: 650; }
+.admin-form :is(input, select, textarea) {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+.admin-records { display: grid; gap: var(--space-2); list-style: none; padding: 0; }
+.admin-record {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.admin-record > div { min-width: 0; }
+.admin-record p { margin: var(--space-1) 0 0; }
+.destination-recommendations { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); }
+.destination-recommendations summary { cursor: pointer; font-weight: 650; }
+
+.report-filter { display: grid; gap: var(--space-1); max-width: 18rem; font-weight: 650; }
+.report-filter select { padding: var(--space-2); font: inherit; border: 1px solid var(--border); border-radius: var(--radius); }
+.report-kpis, .report-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.report-panel, .report-kpis > div { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); min-width: 0; overflow-wrap: anywhere; }
+.report-kpis { margin: 0; }
+.report-kpis dd { margin: var(--space-1) 0 0; font-size: 1.55rem; font-weight: 700; }
+.report-panel h2 { margin-block-start: 0; }
+.report-panel dd { margin: 0 0 var(--space-1); }
+.report-panel dt { font-weight: 650; }
+.report-chart, .report-rows { display: grid; gap: var(--space-2); list-style: none; padding: 0; }
+.report-chart li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-1); }
+.report-track { grid-column: 1 / -1; background: var(--border); border-radius: .25rem; height: .5rem; overflow: hidden; }
+.report-bar { background: var(--teal); height: 100%; }
+.report-cost { padding-block: var(--space-2); border-top: 1px solid var(--border); }
+.report-cost summary { cursor: pointer; font-weight: 650; }
+.report-rows li { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.admin-overview-section { display: grid; gap: var(--space-3); }
+.admin-overview-section > :is(h2, p) { margin: 0; }
