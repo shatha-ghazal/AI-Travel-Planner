@@ -184,7 +184,7 @@ npm.cmd test
 npm.cmd run build
 ```
 
-Then return to `backend` and run the browser regression. The combined runner starts a disposable API and a local browser fixture. Ports 8004 and 5184 must be free. It uses installed Edge on Windows and Chrome on Linux. Set `EDGE_BINARY` in the test shell to select a different executable. The browser gets a fresh temporary profile and assigns a loopback DevTools port for each launch.
+Then return to `backend` and run the browser regression. The combined runner starts a disposable API and a local browser fixture. Ports 8004 and 5184 must be free. The pinned Playwright driver uses installed Edge on Windows. On Ubuntu, run `npx --no-install playwright-core install --with-deps --only-shell chromium` from `frontend` first. Set `EDGE_BINARY` to use a different installed Chromium executable. Playwright manages a fresh browser profile and connects over a pipe without opening a DevTools port.
 
 ```powershell
 .\.venv\Scripts\python.exe -B tests/run_itinerary_browser.py
@@ -200,7 +200,7 @@ The [CI workflow](.github/workflows/ci.yml) runs for pushes to `main` and pull r
 
 The workflow validates nonempty backend and frontend JUnit reports and rejects skipped, failed, and errored tests. Docker builds follow a successful regression run. The **Release eligibility** check requires successful results from both jobs. A failed, canceled, or skipped required job cannot produce an eligible result. This check reports CI eligibility. Deployment enforcement belongs to Task 19.
 
-The browser step validates the runner's Chrome executable and prints its version. On startup failure, the harness reports the process exit status, DevTools readiness stage, and a fixed diagnostic category derived from bounded stderr. It keeps raw stderr out of CI logs. The disposable Linux CI job permits a single restart with `--no-sandbox` only when the sandboxed browser exits with a recognized sandbox error. This exception uses a new profile and retains the loopback-only fixture and external request blocking. Normal local runs use the browser sandbox.
+CI installs the Chromium headless shell paired with the locked Playwright driver. On startup failure, the harness reports known diagnostic categories, Chromium source locations and any available process exit status from a bounded section of the launch log. It keeps raw stderr and full system paths out of CI logs. Normal runs use the Chromium sandbox. The isolated Linux CI job permits one startup retry without the sandbox only when the first launch reports a recognized sandbox error. External request blocking and the loopback-only fixture remain active.
 
 Run the regression commands above to reproduce the application checks locally. The CI Docker commands are `docker build --tag travel-ci-backend ./backend` and `docker build --tag travel-ci-frontend ./frontend`. To verify the decision script without GitHub, run these commands from the project root. The first exits successfully and the second must exit nonzero.
 
@@ -209,7 +209,7 @@ python .github/scripts/ci_guard.py eligible success success
 python .github/scripts/ci_guard.py eligible failure skipped
 ```
 
-The initial hosted run passed migrations and both test suites, but the browser timed out before DevTools became ready. GitHub skipped image builds and the eligibility gate failed. The browser startup correction was verified locally and awaits separate push approval. After approval, inspect the **Application regression**, **Docker image builds**, and **Release eligibility** results for the same commit in the repository's Actions tab. Confirm that the application job ran the full suites and browser check, that both images built, and that the gate passed.
+The first two hosted runs passed migrations and both test suites, but the system browser timed out before DevTools became ready. GitHub skipped image builds and the eligibility gate failed. The Playwright correction awaits separate push approval. After approval, inspect the **Application regression**, **Docker image builds**, and **Release eligibility** results for the same commit. Confirm that the application job ran the full suites and browser check, that both images built, and that the gate passed.
 
 In another window, verify connectivity and liveness.
 

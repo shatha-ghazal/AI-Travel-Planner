@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { mkdir, readFile, readdir, rmdir, unlink } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -178,7 +178,7 @@ const server = createServer(async (req, res) => {
   }
 })
 
-let browser, socket
+let browser, session
 async function until(condition, label) {
   for (let i = 0; i < 100; i++) {
     try { if (await condition()) return } catch {}
@@ -186,15 +186,7 @@ async function until(condition, label) {
   }
   throw Error('Timed out waiting for ' + label)
 }
-let id = 0
-const pending = new Map()
-function send(method, params = {}) {
-  const messageId = ++id
-  return new Promise((resolve, reject) => {
-    pending.set(messageId, { resolve, reject })
-    socket.send(JSON.stringify({ id: messageId, method, params }))
-  })
-}
+const send = (method, params = {}) => session.send(method, params)
 async function evaluate(expression) {
   const value = await send('Runtime.evaluate', { expression, returnByValue: true })
   if (value.exceptionDetails) throw Error('Browser action failed')
@@ -229,31 +221,18 @@ try {
     return response.ok && (await response.json()).fixture === 'itinerary-browser-test'
   }, 'disposable-schema fixture')
   browser = await startBrowser()
-  socket = new WebSocket(browser.url)
-  await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('Browser CDP WebSocket did not open')), 3000)
-    socket.onopen = () => { clearTimeout(timeout); resolve() }
-    socket.onerror = () => { clearTimeout(timeout); reject(new Error('Browser CDP WebSocket connection failed')) }
-  })
-  socket.onmessage = event => {
-    const msg = JSON.parse(event.data)
-    if (msg.method === 'Fetch.requestPaused') {
-      const { requestId, request } = msg.params
-      const url = new URL(request.url)
-      if (url.origin === base || ['data:', 'about:'].includes(url.protocol)) {
-        void send('Fetch.continueRequest', { requestId })
-      } else {
-        blockedRequests++
-        void send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' })
-      }
-      return
+  const context = await browser.newContext({ viewport: null, serviceWorkers: 'block' })
+  const page = await context.newPage()
+  session = await context.newCDPSession(page)
+  session.on('Fetch.requestPaused', ({ requestId, request }) => {
+    const url = new URL(request.url)
+    if (url.origin === base || ['data:', 'about:'].includes(url.protocol)) {
+      void send('Fetch.continueRequest', { requestId })
+    } else {
+      blockedRequests++
+      void send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' })
     }
-    const pair = pending.get(msg.id)
-    if (!pair) return
-    pending.delete(msg.id)
-    if (msg.error) pair.reject(Error(msg.error.message))
-    else pair.resolve(msg.result)
-  }
+  })
   await send('Page.enable')
   await send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] })
   await send('Network.clearBrowserCookies')
@@ -417,7 +396,7 @@ try {
   await click('Cancel edits')
   await visible('Trip budget')
   console.log('30-day generation, saved-trip regeneration, 31-day validation, and unsupported-destination recovery passed.')
-  console.log('Edge passed at 1440x900, 390x844, 320x640. Keyboard, duplicate submission, validation, retained draft, explicit save, reload, regeneration cancel/failure/edit, and stale revision recovery passed.')
+  console.log('Browser checks passed at 1440x900, 390x844, 320x640. Keyboard, duplicate submission, validation, retained draft, explicit save, reload, regeneration cancel/failure/edit, and stale revision recovery passed.')
   await send('Page.navigate', { url: base + '/assistant' })
   await visible('Start a conversation')
   await resize(1440, 900)
@@ -615,9 +594,8 @@ try {
   await click('Reload saved trip')
   await visible('Concurrent saved activity')
   console.log('Manual 30-day activity editing passed at 1440x900, 390x844, and 320x640. Verified keyboard focus, add/edit/category/remove, empty periods, the 8-entry limit, stale enrichment, save/reload, cancel and revision conflict with no AI generation.')
-  const pdfFolder = resolve('node_modules', '.task15-download-' + randomUUID())
-  await mkdir(pdfFolder)
-  await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: pdfFolder })
+  const downloads = []
+  page.on('download', download => downloads.push(download))
   const generationBeforePdf = generateCount
   await resize(1440, 900)
   failNextPdf = true
@@ -626,17 +604,14 @@ try {
   await resize(390, 844)
   await evaluate(label('Download PDF') + '.focus()')
   await key('Enter')
-  await until(async () => (await readdir(pdfFolder)).some(name => name.endsWith('.pdf')), 'mobile itinerary PDF file')
-  const downloads = await readdir(pdfFolder)
+  await until(() => downloads.length > 0, 'mobile itinerary PDF file')
   assert.equal(downloads.length, 1)
-  assert.match(downloads[0], /^Athens-Greece-\d{4}-\d{2}-\d{2}\.pdf$/)
-  const pdfPath = resolve(pdfFolder, downloads[0])
+  assert.match(downloads[0].suggestedFilename(), /^Athens-Greece-\d{4}-\d{2}-\d{2}\.pdf$/)
+  const pdfPath = await downloads[0].path()
   assert.equal((await readFile(pdfPath)).subarray(0, 5).toString(), '%PDF-')
   assert.equal(pdfCount, 2)
   assert.equal(generateCount, generationBeforePdf)
   assert.equal(await has('The itinerary PDF could not be downloaded.'), false)
-  await unlink(pdfPath)
-  await rmdir(pdfFolder)
   console.log('PDF download passed on desktop and mobile. Verified failure feedback, keyboard retry, filename, binary download, and no generation request.')
 
   const savedWithoutPhoto = await fetch(api + '/api/v1/trips', {
@@ -852,7 +827,6 @@ try {
   }
   assert.equal(blockedRequests, 0, 'Unexpected external browser requests')
 } finally {
-  socket?.close()
   server.closeAllConnections()
   server.close()
   await browser?.close()

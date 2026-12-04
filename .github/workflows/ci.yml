@@ -86,17 +86,16 @@ jobs:
           python ../.github/scripts/ci_guard.py junit "$RUNNER_TEMP/frontend-tests.xml"
           npm run build
 
+      - name: Install pinned Chromium and runner libraries
+        working-directory: frontend
+        run: npx --no-install playwright-core install --with-deps --only-shell chromium
+
       - name: Run offline browser smoke
         working-directory: backend
         env:
           # Only used after a confirmed sandbox startup failure in this disposable runner.
           TRAVEL_CI_BROWSER_SANDBOX_FALLBACK: "1"
-        run: |
-          EDGE_BINARY="$(command -v google-chrome)" || { echo "::error::Chrome was not found on the runner"; exit 1; }
-          test -x "$EDGE_BINARY" || { echo "::error::The discovered Chrome binary is not executable"; exit 1; }
-          "$EDGE_BINARY" --version
-          export EDGE_BINARY
-          python tests/run_itinerary_browser.py
+        run: python tests/run_itinerary_browser.py
 
   images:
     name: Docker image builds
