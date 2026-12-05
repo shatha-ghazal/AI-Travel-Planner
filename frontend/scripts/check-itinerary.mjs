@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import { startBrowser } from './browser-startup.mjs'
+import { trackBrowserInterception } from './browser-interception.mjs'
 
 const base = 'http://127.0.0.1:5184'
 const api = 'http://127.0.0.1:8004'
@@ -20,7 +21,6 @@ let mockManualPhotos = false
 let gothicPhotoRequests = 0
 let brokenPhotoTripId, storedPhotoRecoveries = 0
 const brokenPhotoUrl = 'data:image/png;base64,broken'
-let blockedRequests = 0
 
 function responseGate() {
   let release
@@ -178,7 +178,7 @@ const server = createServer(async (req, res) => {
   }
 })
 
-let browser, session
+let browser, session, interception, smokeError
 async function until(condition, label) {
   for (let i = 0; i < 100; i++) {
     try { if (await condition()) return } catch {}
@@ -224,16 +224,9 @@ try {
   const context = await browser.newContext({ viewport: null, serviceWorkers: 'block' })
   const page = await context.newPage()
   session = await context.newCDPSession(page)
-  session.on('Fetch.requestPaused', ({ requestId, request }) => {
-    const url = new URL(request.url)
-    if (url.origin === base || ['data:', 'about:'].includes(url.protocol)) {
-      void send('Fetch.continueRequest', { requestId })
-    } else {
-      blockedRequests++
-      void send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' })
-    }
-  })
+  interception = trackBrowserInterception(session, base)
   await send('Page.enable')
+  await send('Network.enable')
   await send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] })
   await send('Network.clearBrowserCookies')
   await send('Storage.clearDataForOrigin', { origin: base, storageTypes: 'all' })
@@ -825,9 +818,22 @@ try {
     }
     console.log('Admin dashboard passed at 1440x900, 390x844, and 320x640. Existing API data, five events, independent retries, empty results, quick links, keyboard navigation, and traveler denial passed.')
   }
-  assert.equal(blockedRequests, 0, 'Unexpected external browser requests')
+} catch (error) {
+  smokeError = error
+  throw error
 } finally {
-  server.closeAllConnections()
-  server.close()
-  await browser?.close()
+  try {
+    if (interception) {
+      await interception.closeTarget(() => browser.close())
+      assert.equal(interception.blockedRequests, 0, 'Unexpected external browser requests')
+    } else {
+      await browser?.close()
+    }
+  } catch (cleanupError) {
+    if (smokeError) throw new AggregateError([smokeError, cleanupError], 'Browser smoke and cleanup failed')
+    throw cleanupError
+  } finally {
+    server.closeAllConnections()
+    server.close()
+  }
 }
