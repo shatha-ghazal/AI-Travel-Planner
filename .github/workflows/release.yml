@@ -92,9 +92,14 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.NEON_DIRECT_DATABASE_URL }}
           DATABASE_CONNECTION_MODE: neon_direct
+          SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
           AI_PROVIDER: fake
           ATTRACTION_LOOKUPS_ENABLED: "false"
         run: |
+          if [[ ! -f "$SSL_CERT_FILE" || ! -r "$SSL_CERT_FILE" || ! -s "$SSL_CERT_FILE" ]]; then
+            echo "::error::System CA bundle is missing, unreadable, or empty."
+            exit 1
+          fi
           log="$(mktemp)"
           trap 'rm -f "$log"' EXIT
           for command in 'upgrade head' 'current --check-heads' 'check'; do

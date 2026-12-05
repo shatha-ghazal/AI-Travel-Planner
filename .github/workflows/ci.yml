@@ -49,6 +49,11 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements.lock
           python -m pip check
 
+      - name: Verify runner CA trust offline
+        env:
+          SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+        run: python .github/scripts/check_backend_ca.py
+
       - name: Allocate disposable database credentials
         run: |
           admin_password="$(openssl rand -hex 24)"
