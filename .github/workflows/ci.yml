@@ -111,6 +111,11 @@ jobs:
           docker build --tag travel-ci-backend ./backend
           docker build --tag travel-ci-frontend ./frontend
 
+      - name: Verify backend image CA trust offline
+        run: |
+          docker run --rm --network none -i --entrypoint python travel-ci-backend - \
+            < .github/scripts/check_backend_ca.py
+
   eligible:
     name: Release eligibility
     needs: [regression, images]

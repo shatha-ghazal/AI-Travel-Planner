@@ -2,6 +2,8 @@ FROM python:3.12-slim
 
 WORKDIR /srv/backend
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
+RUN test -s "$SSL_CERT_FILE"
 
 COPY requirements.lock .
 RUN --mount=type=cache,target=/root/.cache/pip \
