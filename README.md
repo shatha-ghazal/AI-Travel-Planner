@@ -9,19 +9,14 @@
 A personal full-stack AI-powered travel planning application designed, developed, and deployed to help travelers create personalized itineraries based on destinations, budgets, interests, and preferences. It combines a contextual AI Travel Assistant, expense management, attraction recommendations and optional photographs, saved trips, PDF export, secure authentication, and administrative analytics.
 
 
-## User types
+## User Types
 
 The application supports two types of users:
 
-- **Regular user:** Can register a new account and log in to plan trips, use the AI Travel Assistant, manage budgets, and save itineraries.
-- **Administrator (Admin):** Can log in using an existing administrator account and access additional features, including user management, destination management, analytics, and system activity.
+- **Regular User:** Can register and log in to generate personalized travel itineraries, use the AI Travel Assistant, manage budgets, save trips, and export itineraries as PDF documents.
+- **Administrator:** Has additional access to user management, destination management, administrative analytics, and system monitoring.
 
-## Administrator login information
-
-- **Email:** admin@aitravelplanner.com
-- **Password:** admin123456789
-
-
+Administrator login credentials are kept private for security purposes. Administrator demonstrations are available upon request.
 
 ## Key features
 
