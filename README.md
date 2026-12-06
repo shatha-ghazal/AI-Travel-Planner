@@ -2,6 +2,26 @@
 
 **Live website:** [AI Travel Planner](https://ai-travel-planner-sooty-three.vercel.app)
 
+
+
+## Project description
+
+A personal full-stack AI-powered travel planning application designed, developed, and deployed to help travelers create personalized itineraries based on destinations, budgets, interests, and preferences. It combines a contextual AI Travel Assistant, expense management, attraction recommendations and optional photographs, saved trips, PDF export, secure authentication, and administrative analytics.
+
+
+## Key features
+
+- Personalized AI itinerary generation and regeneration for trips of up to 30 days.
+- Natural-language trip detail extraction and contextual travel conversations.
+- Reviewable AI suggestions and explicit approval before saving trip changes.
+- Daily expense estimates, multi-currency budget summaries, and overspending warnings.
+- Attraction photographs with attribution and license links where available, and source-checked admission information for supported attractions.
+- Private saved trips, editable profiles, and downloadable PDF itineraries.
+- Role-based authentication, administrator user and destination management, analytics, and audit activity.
+- Responsive desktop and mobile interfaces, automated regression testing, and controlled cloud releases.
+
+
+
 ## User types
 
 The application supports two types of users:
@@ -14,20 +34,7 @@ The application supports two types of users:
 - **Email:** admin@aitravelplanner.com
 - **Password:** admin123456789
 
-## Project description
 
-A personal full-stack AI-powered travel planning application designed, developed, and deployed to help travelers create personalized itineraries based on destinations, budgets, interests, and preferences. It combines a contextual AI Travel Assistant, expense management, attraction recommendations and optional photographs, saved trips, PDF export, secure authentication, and administrative analytics.
-
-## Key features
-
-- Personalized AI itinerary generation and regeneration for trips of up to 30 days.
-- Natural-language trip detail extraction and contextual travel conversations.
-- Reviewable AI suggestions and explicit approval before saving trip changes.
-- Daily expense estimates, multi-currency budget summaries, and overspending warnings.
-- Attraction photographs with attribution and license links where available, and source-checked admission information for supported attractions.
-- Private saved trips, editable profiles, and downloadable PDF itineraries.
-- Role-based authentication, administrator user and destination management, analytics, and audit activity.
-- Responsive desktop and mobile interfaces, automated regression testing, and controlled cloud releases.
 
 ## Programming languages, technologies, and tools
 
