@@ -2,6 +2,13 @@
 
 **Live website:** [AI Travel Planner](https://ai-travel-planner-sooty-three.vercel.app)
 
+## User types
+
+The application supports two types of users:
+
+- **Regular user:** Can register a new account and log in to plan trips, use the AI Travel Assistant, manage budgets, and save itineraries.
+- **Administrator (Admin):** Can log in using an existing administrator account and access additional features, including user management, destination management, analytics, and system activity.
+
 ## Administrator login information
 
 - **Email:** admin@aitravelplanner.com
